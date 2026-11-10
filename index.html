@@ -655,6 +655,11 @@ body.dark .audio-badge,body.dark .link-badge,body.dark .phone-badge,body.dark .e
 #modalBox input[type=text],#modalBox input[type=url],#modalBox input[type=time],#modalBox input[type=email],#modalBox input[type=tel],#modalBox input[type=date],#modalBox input[type=number],#modalBox select{
   width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--paper-line);background:var(--surface);font-size:.92rem;color:var(--ink);
 }
+/* In modalità scura le finestre hanno lo sfondo scuro: "color-scheme:dark" fa disegnare al browser
+   chiare le icone del calendario e dell'orologio (e scuro il selettore che si apre), altrimenti
+   l'icona "Mostra selettore date" resterebbe nera su sfondo nero. Le tabelle (registri, bilancio,
+   lezioni) hanno invece le caselle chiare anche in modalità scura e restano come sono. */
+body.dark #modalBox input[type=date],body.dark #modalBox input[type=time],body.dark #modalBox input[type=month],body.dark #modalBox input[type=datetime-local]{color-scheme:dark;}
 .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;}
 .btn-primary,.btn-secondary{padding:9px 16px;border-radius:8px;font-size:.86rem;cursor:pointer;font-weight:600;}
 #contactShareBtn{display:flex;align-items:center;justify-content:center;padding:9px 12px;margin-right:auto;}
@@ -4292,7 +4297,7 @@ function openNewNotebookModal(isFirst){
       state.notebooks = state.notebooks || [];
       state.notebooks.push(entry);
       var firstPageId = uid();
-      var pageData = {createdAt: Date.now(), background:'righi', orientation:'verticale'};
+      var pageData = {createdAt: Date.now(), background:'vuoto', orientation:'verticale'};
       await setDocSafe(notebookPageDocRef(state.currentAgendaId, newId, firstPageId), pageData);
       closeModal();
       openNotebook(newId, firstPageId);
@@ -4569,7 +4574,7 @@ async function openNotebook(notebookId, pageId){
   var pages = sortedCurrentNotebookPages();
   if(pages.length===0){
     var newPageId = uid();
-    var pageData = {createdAt: Date.now(), background:'righi', orientation:'verticale'};
+    var pageData = {createdAt: Date.now(), background:'vuoto', orientation:'verticale'};
     try{ await setDocSafe(notebookPageDocRef(state.currentAgendaId, notebookId, newPageId), pageData); }catch(err){ console.error(err); }
     state.notebookPagesCache.push(Object.assign({id:newPageId}, pageData));
     pages = sortedCurrentNotebookPages();
@@ -4657,7 +4662,7 @@ $('#npAddBtn').addEventListener('click', async function(){
   if(pageMode!=='notebook' || !currentNotebookId) return;
   try{
     var newPageId = uid();
-    var pageData = {createdAt: Date.now(), background:'righi', orientation:'verticale', order: nextNotebookPageOrder()};
+    var pageData = {createdAt: Date.now(), background:'vuoto', orientation:'verticale', order: nextNotebookPageOrder()};
     await setDocSafe(notebookPageDocRef(state.currentAgendaId, currentNotebookId, newPageId), pageData);
     state.notebookPagesCache = state.notebookPagesCache || [];
     state.notebookPagesCache.push(Object.assign({id:newPageId}, pageData));
