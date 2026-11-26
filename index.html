@@ -1056,6 +1056,11 @@ body.dark .choice-btn.choice-danger > span small{color:var(--ink-soft);}
 .lp-table td.lp-count-cell{background:#CFE8CB;font-weight:700;color:#1f3d1c;}
 .lp-table tr.lp-rate-row td,.lp-table tr.lp-pay-row td{background:#CFE8CB;font-weight:700;color:#1f3d1c;}
 .lp-table th.lp-partial-hdr{min-width:120px;}
+/* Caselle delle date ancora vuote: niente scritta "gg/mm/aaaa" (resta l'icona del calendario);
+   la scritta ricompare solo mentre si sta scrivendo la data. */
+.lp-table input.lp-date-empty:not(:focus){color:transparent;}
+.lp-table input.lp-date-empty:not(:focus)::-webkit-datetime-edit{color:transparent;}
+.lp-table input.lp-date-empty:not(:focus)::-webkit-datetime-edit-fields-wrapper{color:transparent;}
 .lp-table td.lp-partial-cell{background:#E3F0FA;font-weight:700;color:#173a57;cursor:pointer;white-space:nowrap;}
 .lp-table td.lp-partial-cell:hover{background:#cfe3f3;}
 .lp-table td.lp-partial-cell.is-paid{background:#CFE8CB;color:#1f3d1c;}
@@ -8709,7 +8714,7 @@ function buildLessonsTableInnerHTML(student){
     for(var c=0;c<n;c++){
       var v = row[c]||'';
       var key = 'date-'+r+'-'+c;
-      html += '<td class="lp-alt lp-date-cell"><input type="date" class="lp-input" data-row="'+r+'" data-col="'+c+'" data-cellkey="'+key+'"'+cellFmtStyle(student,key)+' value="'+escapeAttr(v)+'"></td>';
+      html += '<td class="lp-alt lp-date-cell"><input type="date" class="lp-input'+(v?'':' lp-date-empty')+'" data-row="'+r+'" data-col="'+c+'" data-cellkey="'+key+'"'+cellFmtStyle(student,key)+' value="'+escapeAttr(v)+'"></td>';
     }
     html += '<td class="lp-count-cell" data-count-row="'+r+'">'+countFilledInRow(row)+'</td>';
     html += '<td class="lp-partial-cell'+(student.rowPaid[r]?' is-paid':'')+'" data-partial-row="'+r+'" title="Clicca per segnare come pagato">'+formatPartialCellHTML(student, r)+'</td>';
@@ -10681,6 +10686,15 @@ initIcons();
    già una sessione attiva (onAuthStateChanged sopra), evitando il
    lampeggio della schermata di accesso quando si è già loggati. */
 
+})();
+</script>
+<script>
+/* aggiorna lo stato "vuota" delle caselle data delle Lezioni private mentre si scrive o si cancella */
+(function(){
+  function sync(e){ var t=e.target; if(t && t.matches && t.matches('.lp-table .lp-date-cell input[type=date]')) t.classList.toggle('lp-date-empty', !t.value); }
+  document.addEventListener('input', sync, true);
+  document.addEventListener('change', sync, true);
+  document.addEventListener('focusout', sync, true);
 })();
 </script>
 </body>
