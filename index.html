@@ -2497,7 +2497,7 @@ function ringsHTML(){
 var state = {
   uid:null, email:null, agende:[], currentAgendaId:null, currentAgenda:null,
   currentDate:null, dayElements:[], deletedElementIds:[], dirty:false,
-  drawColor:'#2E2A22', drawThickness:3, notebookPages:[], currentDayMeta:{background:'righi', orientation:'verticale'},
+  drawColor:'#2E2A22', drawThickness:3, notebookPages:[], currentDayMeta:{background:'vuoto', orientation:'verticale'},
   authMode:'login', coverMainImage:null, coverRoundImage:null
 };
 
@@ -4181,12 +4181,13 @@ async function openDayScreen(date){
   var dKey = dateKey(date);
   var canvas = $('#dayCanvas');
   canvas.innerHTML = '<p class="empty-day-hint">Caricamento...</p>';
-  state.currentDayMeta = {background:'righi', orientation:'verticale'};
+  // pagine dei calendari: di default sfondo "Vuoto" (resta lo sfondo scelto esplicitamente per una pagina)
+  state.currentDayMeta = {background:'vuoto', orientation:'verticale'};
   try{
     var metaSnap = await getDoc(dayMetaDocRef(state.currentAgendaId, dKey));
     if(metaSnap.exists()){
       var metaData = metaSnap.data() || {};
-      state.currentDayMeta.background = metaData.background || 'righi';
+      state.currentDayMeta.background = metaData.background || 'vuoto';
       state.currentDayMeta.orientation = metaData.orientation || 'verticale';
     }
   }catch(err){ console.error(err); }
@@ -4740,7 +4741,7 @@ $('#npBackgroundBtn').addEventListener('click', function(){
     var pageInfo = (state.notebookPagesCache||[]).find(function(p){ return p.id===currentPageKey; });
     current = pageInfo ? (pageInfo.background||'righi') : 'righi';
   } else {
-    current = state.currentDayMeta.background || 'righi';
+    current = state.currentDayMeta.background || 'vuoto';
   }
   openModal(
     '<h3>Sfondo della pagina</h3>'+
