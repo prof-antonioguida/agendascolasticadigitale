@@ -1064,6 +1064,11 @@ body.dark .choice-btn.choice-danger > span small{color:var(--ink-soft);}
 .lp-table .lp-date-cell.lp-active input[type=date],.lp-table .lp-date-cell.lp-x2-on input[type=date]{padding-left:44px;}
 .lp-table .lp-x2 input{width:12px;height:12px;margin:0;cursor:pointer;}
 .lp-table .lp-date-cell.lp-active .lp-x2,.lp-table .lp-date-cell.lp-x2-on .lp-x2{display:inline-flex;}
+/* pulsante "×" per togliere la data: compare nella casella su cui si è cliccato, se ha una data */
+.lp-table .lp-date-clear{display:none;position:absolute;top:50%;right:30px;transform:translateY(-50%);width:20px;height:20px;padding:0;
+  border:1px solid #d9a3a3;border-radius:50%;background:#fff1f1;color:#a33;font:700 14px/1 inherit;cursor:pointer;z-index:2;}
+.lp-table .lp-date-cell.lp-active:has(input[type=date]:not(.lp-date-empty)) .lp-date-clear{display:block;}
+.lp-table .lp-date-cell.lp-active input[type=date]:not(.lp-date-empty){padding-right:52px;}
 .lp-table .lp-date-cell.lp-x2-on .lp-x2{background:#F5A623;color:#fff;border-color:#d48806;}
 .lp-table .lp-total-cell{min-width:90px;}
 .lp-table tbody tr.lp-date-row:nth-child(odd) td.lp-alt{background:#fff;}
@@ -8813,7 +8818,8 @@ function buildLessonsTableInnerHTML(student){
       var dv = lpCellDate(v), x2 = lpCellMult(v)===2;
       var key = 'date-'+r+'-'+c;
       html += '<td class="lp-alt lp-date-cell'+(x2?' lp-x2-on':'')+'"><input type="date" class="lp-input'+(dv?'':' lp-date-empty')+'" data-row="'+r+'" data-col="'+c+'" data-cellkey="'+key+'"'+cellFmtStyle(student,key)+' value="'+escapeAttr(dv)+'">'+
-        '<label class="lp-x2" title="Due lezioni in questa data"><input type="checkbox" class="lp-x2-cb" data-x2-row="'+r+'" data-x2-col="'+c+'"'+(x2?' checked':'')+'>x2</label></td>';
+        '<label class="lp-x2" title="Due lezioni in questa data"><input type="checkbox" class="lp-x2-cb" data-x2-row="'+r+'" data-x2-col="'+c+'"'+(x2?' checked':'')+'>x2</label>'+
+        '<button type="button" class="lp-date-clear" data-clear-row="'+r+'" data-clear-col="'+c+'" title="Togli la data" aria-label="Togli la data">&times;</button></td>';
     }
     html += '<td class="lp-count-cell" data-count-row="'+r+'">'+countFilledInRow(row)+'</td>';
     html += '<td class="lp-partial-cell'+(student.rowPaid[r]?' is-paid':'')+'" data-partial-row="'+r+'" title="Clicca per segnare come pagato">'+formatPartialCellHTML(student, r)+'</td>';
@@ -8842,6 +8848,25 @@ function wireLessonsTableEvents(student){
       student.dateRows[r][c] = lpCellValue(e.target.value, lpCellMult(student.dateRows[r][c]));
       refreshLpRowTotals(student, r);
       markLpDirty();
+    });
+  });
+  // togliere una data: pulsante "×" nella casella, oppure Canc / Backspace con la casella selezionata
+  function clearLpDate(r, c){
+    student.dateRows[r][c] = '';
+    var inp = document.querySelector('.lp-table input[data-row="'+r+'"][data-col="'+c+'"]');
+    if(inp){ inp.value = ''; inp.classList.add('lp-date-empty'); }
+    var cb = document.querySelector('.lp-x2-cb[data-x2-row="'+r+'"][data-x2-col="'+c+'"]');
+    if(cb){ cb.checked = false; var td0 = cb.closest('td'); if(td0) td0.classList.remove('lp-x2-on'); }
+    refreshLpRowTotals(student, r);
+    markLpDirty();
+  }
+  $$('.lp-table .lp-date-clear').forEach(function(btn){
+    btn.addEventListener('pointerdown', function(e){ e.preventDefault(); });
+    btn.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); clearLpDate(+btn.dataset.clearRow, +btn.dataset.clearCol); });
+  });
+  $$('.lp-table .lp-date-cell input[type=date]').forEach(function(inp){
+    inp.addEventListener('keydown', function(e){
+      if(e.key==='Delete' || e.key==='Backspace'){ e.preventDefault(); clearLpDate(+inp.dataset.row, +inp.dataset.col); }
     });
   });
   // casella "x2": due lezioni nella stessa data
