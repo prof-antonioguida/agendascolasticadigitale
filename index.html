@@ -9475,6 +9475,52 @@ function pasteTextAt(text, pos){
     colorCustom:pendingTextStyle.colorCustom, align:pendingTextStyle.align});
   return true;
 }
+/* Incolla dentro un testo della pagina (blocco note o pagine dei calendari): un testo copiato da
+   internet o da altri programmi arriva SOLO come caratteri, senza la sua formattazione (sfondo,
+   font, colori, dimensioni, link...), e prende carattere, dimensione e colore del riquadro di testo
+   in cui viene incollato, come quando si scrive. Il testo copiato/tagliato dentro l'app porta un
+   segno di riconoscimento e conserva la sua formattazione (grassetto, colori, ecc.). */
+var SO_APP_CLIP_MARK = '<!--super-organizer-clip-->';
+function soEditableHost(node){
+  var el = node && (node.nodeType===1 ? node : node.parentElement);
+  if(!el || !el.closest) return null;
+  var host = el.closest('[contenteditable="true"]');
+  return (host && host.closest('#dayCanvas')) ? host : null;
+}
+document.addEventListener('copy', function(e){
+  var sel = window.getSelection();
+  if(!sel || !sel.rangeCount || sel.isCollapsed || !soEditableHost(sel.anchorNode) || !e.clipboardData) return;
+  var holder = document.createElement('div');
+  holder.appendChild(sel.getRangeAt(0).cloneContents());
+  try{
+    e.clipboardData.setData('text/plain', sel.toString());
+    e.clipboardData.setData('text/html', SO_APP_CLIP_MARK + holder.innerHTML);
+    e.preventDefault();
+  }catch(err){}
+}, true);
+document.addEventListener('paste', function(e){
+  var host = soEditableHost(e.target) || soEditableHost(document.activeElement);
+  if(!host || !e.clipboardData) return;
+  var cd = e.clipboardData;
+  var html = cd.getData('text/html') || '';
+  if(html.indexOf(SO_APP_CLIP_MARK) >= 0) return; /* copiato dall'app: incolla normale */
+  var text = cd.getData('text/plain');
+  if(!text) return; /* immagini o altro: ci pensa il resto dell'app */
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  text = text.replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ');
+  var ok = false;
+  try{ ok = document.execCommand('insertText', false, text); }catch(err){ ok = false; }
+  if(!ok){
+    var sel = window.getSelection();
+    if(sel && sel.rangeCount){
+      var rg = sel.getRangeAt(0); rg.deleteContents();
+      var tn = document.createTextNode(text); rg.insertNode(tn);
+      rg.setStartAfter(tn); rg.collapse(true); sel.removeAllRanges(); sel.addRange(rg);
+      host.dispatchEvent(new Event('input', {bubbles:true}));
+    }
+  }
+}, true);
 /* Incolla da tastiera (Ctrl+V / Cmd+V, o menu "Incolla" del sistema) mentre si è su una
    pagina del blocco note o del giorno: se non si sta scrivendo dentro un campo o dentro un
    testo già in modifica (in quel caso lasciamo fare il normale incolla del browser dentro
@@ -9966,7 +10012,7 @@ function cutSelectionInEditable(contentEl, sel){
   var html = holder.innerHTML;
   var copied = false;
   function onCopy(ev){
-    try{ ev.clipboardData.setData('text/plain', text); ev.clipboardData.setData('text/html', html); ev.preventDefault(); copied = true; }catch(err){}
+    try{ ev.clipboardData.setData('text/plain', text); ev.clipboardData.setData('text/html', SO_APP_CLIP_MARK + html); ev.preventDefault(); copied = true; }catch(err){}
   }
   document.addEventListener('copy', onCopy, true);
   try{ document.execCommand('copy'); }catch(err){}
